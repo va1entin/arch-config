@@ -11,9 +11,26 @@ fi
 
 connected=1
 while [ $connected -ne 0 ]; do
-    bluetoothctl connect "$1"
+    btctl_output=$(bluetoothctl --timeout 5 connect "$1")
+    if [[ $btctl_output == *br-connection-key-missing* || $btctl_output == *"not available"* ]]; then
+        read -p "Issue with bluetooth connection key or device not paired yet. Please put device in pairing mode and press enter to continue... " -r
+        echo "Removing device and trying to pair again..."
+        {
+            echo "power on"
+            echo "agent NoInputNoOutput"
+            echo "default-agent"
+            echo "remove $1"
+            echo "scan on"
+            sleep 15
+            echo "pair $1"
+            sleep 10
+            echo "quit"
+        } | bluetoothctl
+        bluetoothctl connect "$1"
+    fi
     connected=$?
 done
+echo "Connected to bluetooth device successfully."
 
 echo "Getting pipewire audio sink ID of connected device..."
 while true; do
